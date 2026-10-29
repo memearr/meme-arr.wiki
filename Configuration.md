@@ -52,6 +52,18 @@ and indexes them. Optionally it can also **save each one as a `.srt` file next t
 That is off by default; it needs the media folder mounted writable, never overwrites an
 existing file, and Plex may then list the subtitle twice.
 
+### Caption fonts
+
+The fonts that burned subtitles and meme text can use. The image ships DejaVu Sans (the default)
+and these open-source fonts, listed as *built in*: Anton, Bebas Neue, Bangers, Comic Neue and
+Luckiest Guy (their licenses are in [THIRD-PARTY-NOTICES.md](https://github.com/memearr/meme-arr/blob/main/THIRD-PARTY-NOTICES.md)).
+**Upload a font** adds your own TrueType or OpenType file: `.ttf` or `.otf`, up to 16 MB each, 50
+in all. Web fonts (`.woff`, `.woff2`), font collections (`.ttc`) and old Type 1 fonts aren't supported;
+convert them to `.ttf` or `.otf` first. Uploaded fonts live
+in `/data/fonts`, so they survive upgrades, and they are **not** part of the settings backups: keep
+the folder (or the files) if you want them on a new machine. The font and text size are chosen
+per clip in the editor, not here.
+
 ### Trusted proxies
 
 If you run the app behind a reverse proxy, list the proxy's address (or network, such as
@@ -102,8 +114,10 @@ requests and logins. **Health** lists problems with how to fix them; see
 
 ## Other options
 
-- **A different font for captions.** Put an `Impact.ttf` in a folder, mount it over
-  `/app/fonts` (the commented line in the compose file), and it is used when present.
+- **A different default font for captions.** Put an `Impact.ttf` in a folder, mount it over
+  `/app/fonts` (the commented line in the compose file), and it becomes the default. Note that a
+  mount *replaces* the built-in fonts; uploading in **Settings → Caption fonts** keeps them and lets you
+  choose one per clip.
 - **Run under a sub-path** (`https://home.example.com/meme-arr/`): set `URL_BASE=/meme-arr`
   and see [Deployment](Deployment#behind-a-reverse-proxy).
 - **A different port**: change the left side of `8089:8080`. Leave the right side alone.

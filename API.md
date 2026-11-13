@@ -124,6 +124,62 @@ whether one is set:
 — `client_secret` optional (omit/blank to keep the existing one, same
 convention as the Plex token field).
 
+### `GET /api/settings/bazarr` / `PUT` / `DELETE`
+Connect [Bazarr](https://www.bazarr.media/). `GET` never returns the API key,
+only whether one is set; it does return the secret for the webhook below:
+```json
+{ "configured": true, "url": "http://bazarr:6767", "key_set": true,
+  "hook_token": "…", "languages": ["en", "fr"] }
+```
+`PUT` body `{ "url": "...", "api_key": "..." }` (`api_key` optional: blank keeps the
+saved one) saves, makes the webhook secret on first use, then tests the saved
+connection; the reply is the same object plus `"check": { "ok": true, "version":
+"1.5.0", "languages": [...] }` or `{ "ok": false, "error": "..." }`. `languages` are
+Bazarr's profile languages, which the indexer prefers when a video has several
+subtitle files. `DELETE` removes it.
+
+### `POST /api/settings/bazarr/test` / `POST /api/settings/bazarr/rotate-hook`
+Re-test the saved connection (`{ "ok", "version" | "error" }`); make a new webhook
+secret (returns the settings object).
+
+### `POST /api/hooks/bazarr/:token` 🔓
+Bazarr's notification call (an Apprise `json://` URL pointing here). The secret in
+the path is the credential; a wrong one is `404`. The body is ignored. Answers `202`
+and, after about 20 seconds (calls close together share one), starts a library scan
+so the new subtitle is indexed.
+
+### `GET /api/media/:rating_key/bazarr`
+Is this item in Bazarr? `{ "configured": false }`, or `{ "configured": true,
+"found": true, "target": { "kind": "movie"|"episode", "title": "...", "missing":
+[{ "code2": "en", "forced": false, "hi": false }] }, "sidecar": "Movie.en.srt",
+"can_sync": true }`. `found: false` when Bazarr doesn't have the file or more than
+one entry matches it. `502` if Bazarr can't be reached.
+
+### `POST /api/media/:rating_key/bazarr/search`
+Ask Bazarr to search for the subtitles it is missing for this item
+(`{ "asked": <languages>, "target": {...}, "message": "..." }`; `asked: 0` means it
+isn't missing any). `404` if Bazarr doesn't have the file, `409` if Bazarr isn't set
+up, `502` if it can't be reached.
+
+### `POST /api/media/:rating_key/bazarr/shift`
+Body `{ "offset_ms": -1500 }` (positive = later). Asks Bazarr (its "adjust times" action)
+to move every line of the `.srt` beside the video, then re-indexes the item:
+`{ "ok": true, "file": "Movie.en.srt", "reindexed": {...}, "message": "..." }`.
+`400` if there is no subtitle file beside the video; `502` if Bazarr refuses (it only
+changes `.srt` files, and the shift must be 1 ms to 10 minutes).
+
+### `POST /api/media/:rating_key/bazarr/sync`
+Ask Bazarr to re-time the subtitle file beside the video (`400` if there is none).
+Bazarr works in the background; re-index the item afterwards.
+
+### `GET /api/system/connection`
+How the app reads the connection this request came in on, for checking a reverse proxy or
+HTTPS setup: `{ "https", "host", "prefix", "app_url", "oidc_callback", "plex_callback",
+"peer", "client_ip", "forwarded_trusted", "public_url", "hsts_max_age", "headers": {...},
+"warnings": [...] }`. `forwarded_trusted` says whether the `X-Forwarded-*` headers were believed
+(the sender is on the Trusted proxies list or a private address); `warnings` explains problems
+in plain words.
+
 ### `GET /api/settings/plex-login` / `DELETE`
 ```json
 { "linked": true, "username": "plexuser" }
@@ -229,6 +285,30 @@ Indexed cues overlapping a window. `404` if the media isn't indexed.
 ```json
 { "cues": [{ "start_ms": 12000, "end_ms": 14000, "text": "..." }] }
 ```
+
+### `GET /api/media/:rating_key/video-info`
+The source video's frame rate, size and runtime, so the editor can count in
+frames. The rate is a fraction (`24000/1001` for "23.976") so frame numbers
+don't drift over a long film. `variable` is true when the file's frames aren't
+evenly spaced (frame numbers are then approximate). `404` if the media isn't
+indexed, `400` if its file isn't on a mounted volume. Probed once per file per
+run.
+```json
+{ "fps_num": 24000, "fps_den": 1001, "fps": 23.976, "width": 1920,
+  "height": 1080, "variable": false, "duration_ms": 2760000 }
+```
+
+### `GET /api/frame/:rating_key?t=<ms>&width=<px>`
+One picture from the source file at `t` (milliseconds), as `image/jpeg`,
+`width` px wide (default 320, kept between 80 and 1280). `400` for a negative
+`t` or one past the end of the media. At most four frame/filmstrip renders run
+at once; others wait.
+
+### `GET /api/filmstrip/:rating_key?start=<ms>&end=<ms>&count=<n>&height=<px>`
+`count` frames (default 12, kept between 2 and 40) evenly spread over
+`[start, end)`, side by side in one `image/jpeg`, each `height` px tall (default
+60, kept between 24 and 160). The span may be at most 120 seconds (`400`
+beyond that).
 
 ### `GET /api/preview/:rating_key?start=&end=&width=&fps=&caption_mode=&top=&bottom=&font_size=&font=&font_scale=&offset_ms=&cues_json=`
 Returns `video/mp4` bytes — a short, fast-seeked, browser-safe render of

@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/images/logo.png" alt="meme-arr logo" width="200"></p>
+
 # 🎬 meme-arr
 
 The meme member of the \*arr family. Turn any moment in your Plex or Jellyfin library into a
@@ -183,7 +185,12 @@ infrastructure and first-run bootstrap only:
 | `OUTPUT_DIR`      |          | `/output`          | Where finished memes are written |
 | `DATA_DIR`        |          | `/data`            | Settings + SQLite index + preview cache |
 | `FONTS_DIR`       |          | `/app/fonts`       | Built-in caption fonts (mount your own Impact.ttf to make it the default). Fonts you upload live in `DATA_DIR/fonts` |
-| `URL_BASE`        |          | _(root)_           | Host under a sub-path like `/meme-arr` (proxy must keep the prefix) |
+| `BROWSE_ROOTS`    |          | `/`                | Comma-separated folders the setup wizard's folder picker may browse (e.g. `/media,/mnt`). |
+| `URL_BASE`        |          | _(root)_           | Host under a sub-path like `/meme-arr` (or send `X-Forwarded-Prefix` if the proxy strips it) |
+| `TLS_CERT` / `TLS_KEY` |      | _(off)_            | PEM certificate chain and key: the app serves HTTPS itself (reloaded on renewal) |
+| `EXTRA_CA_CERTS`  |          | _(none)_           | PEM files/folders of extra CAs to trust for HTTPS to Plex, Jellyfin, Bazarr, Authentik |
+| `PUBLIC_URL`      |          | _(from headers)_   | The address people use, e.g. `https://memes.example.com`; overrides a reverse proxy's headers |
+| `HSTS_MAX_AGE`    |          | `0`                | Seconds for a `Strict-Transport-Security` header on HTTPS requests (0 = off) |
 | `INDEX_ON_START`  |          | `true`             | Start the scheduled Library scan enabled (first run only; then see System → Tasks). Restarts only scan when a scan is due |
 | `BIND_ADDR`       |          | `0.0.0.0:8080`     | Listen address inside the container |
 | `GITHUB_TOKEN`    |          | *(empty)*          | Only for a private fork: a read-only token so the sidebar can check it for newer releases |

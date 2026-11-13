@@ -121,13 +121,14 @@ re-scan.
 ## The editor and exports
 
 **The preview shows a player but pressing play does nothing.**
-Press **Reload preview**. If that doesn't help, **System → Tasks → Clear preview cache → Run
+Move the In or Out point a little so the editor renders the preview again. If that doesn't help, **System → Tasks → Clear preview cache → Run
 now**, then look in **System → Logs** for `preview render for … failed`: the message includes
 ffmpeg's own error. The details are in [Operations](Operations#the-editor-preview-doesnt-play).
 
 **The preview is slow to appear.**
-It is rendered on demand with ffmpeg, at the size and frame rate you chose. Big, high-frame-rate
-clips from a network share take longer. Choose a smaller size or lower fps while you trim.
+It is rendered on demand with ffmpeg, covering a few seconds either side of the clip so that
+trimming inside that is instant. Big, high-frame-rate clips from a network share take longer to
+prepare; the editing preview is always small (at most 480 px wide).
 
 **My MP4/WebM export has no sound.**
 Tick **Include audio**. GIF and WebP can't carry audio. A clip whose source file has no audio
@@ -255,6 +256,30 @@ Open an issue on the repository and include:
 - the relevant lines from **System → Logs** (check them for addresses or file names you would
   rather not share before posting),
 - the **System → Health** list.
+
+## "The server's HTTPS certificate isn't trusted"
+
+Connecting to Plex, Jellyfin, Bazarr or Authentik over `https://` failed because the
+certificate isn't signed by an authority this app knows: a self-signed certificate,
+one from a private CA, or a name that doesn't match (an IP address instead of the
+host name on the certificate).
+
+- Trust the CA that signed it: mount its PEM file into the container and set
+  `EXTRA_CA_CERTS=/path/in/container/my-ca.pem`. For a self-signed server, give the
+  server's own certificate file the same way. Everything else is still checked.
+- Use the host name that is on the certificate rather than an IP address (a self-signed
+  certificate made with the IP address in it also works).
+
+See [Deployment](Deployment#https-to-your-other-servers).
+
+## Login, cookies or callbacks go wrong behind a reverse proxy
+
+Open **Settings → Check this connection** through the proxy. It shows whether the app
+sees HTTPS, which host and prefix it will use for the Authentik and Plex callback
+addresses, and which client address it sees, and it names the usual mistakes (the
+proxy isn't sending `X-Forwarded-Proto`/`X-Forwarded-Host`, or isn't listed under Trusted
+proxies). If the proxy can't send the headers, set `PUBLIC_URL`. See
+[Deployment](Deployment#behind-a-reverse-proxy).
 
 ---
 _This page is generated from [`docs/TROUBLESHOOTING.md`](https://github.com/memearr/meme-arr/blob/main/docs/TROUBLESHOOTING.md) in the repository. Edit it there and run `scripts/sync_wiki.py`; changes made here are overwritten._

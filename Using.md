@@ -91,22 +91,46 @@ A few things worth knowing:
 ## Make the clip
 
 Click a result. The editor opens with a preview of that moment, already trimmed to the
-line with a little padding. Nudge the in and out points, choose captions (none, the
-real subtitles, or your own top and bottom text), pick a format (WebP, MP4, WebM or
-GIF), size and quality, and export. Tick **Include audio** to keep the clip's sound (MP4
+line with a little padding. Trim it, choose captions (none, the real subtitles, or your
+own top and bottom text), pick a format (WebP, MP4, WebM or GIF), size and quality, and
+export. Tick **Include audio** to keep the clip's sound (MP4
 and WebM only; GIF and WebP can't carry audio). Finished files also land in your output folder.
 
 ![The editor: preview with the caption burned in, trim controls, caption and format choices, and the editable subtitle lines](images/editor.png)
 
 ![The caption choices with the font picker and the text size slider](images/editor-fonts.png)
 
+- **Trim without waiting.** The timeline shows a filmstrip of the part of the film around
+  the clip. Drag the **In** and **Out** handles (or focus one and use the arrow keys),
+  drag the highlighted band to slide the whole clip, or click the ruler to move the
+  playhead. Ctrl or Shift plus scroll zooms; **Fit clip** frames the clip again. Moving
+  the points inside the footage already prepared needs no new render, so the preview
+  stays in step as you drag; it only re-renders when you move beyond it.
+- **Exact times and frames.** Under the timeline, type an **In** or **Out** as a time
+  (`2.4`, `0:02.400`, `00:00:02.400`) or a frame number (`f58`); it takes effect as
+  soon as it reads. Nudge buttons step ±1 frame, ±10 frames or ±1 second, and **Set to
+  playhead** takes the current frame. **Lock length** moves In and Out together.
+  **Snap to** whole frames (the default), subtitle edges, or nothing. Frames are counted
+  in the source video, at its own frame rate. The **Cut check** shows the last frame
+  cut and the first frame kept at each end.
+- **Keys.** `I` and `O` set In and Out to the playhead, `,` and `.` step a frame (hold
+  Shift for ten), Space plays, and Ctrl+Z / Ctrl+Shift+Z undo and redo a trim.
+- **Frames and output fps.** Frame numbers refer to the source video. The export's
+  **FPS** slider re-samples the clip, so to keep every frame you picked, use
+  **match source** next to it (frame rates above 30 are capped at 30).
+- **Captions and sound in the player.** Subtitles and meme text are drawn over the video at
+  the size and position the export will use, and follow the **Text size** slider as you move
+  it (the typeface itself is applied in the exported file). The speaker button and volume
+  slider next to the transport controls turn the clip's sound on and off and set its level;
+  they only affect the player, and are remembered.
 - **Burn subtitles** puts the indexed line on the clip. Each line is editable: fix a
-  typo, shorten it, or drop it. **Subtitle sync** shifts the timing if this release
+  typo, shorten it, retime it (type a start and end, or drag its block on the timeline),
+  split it at the playhead, add a line, or drop it. **Subtitle sync** shifts the timing if this release
   of the video drifts from the subtitle file.
 - **Font and text size.** With burned subtitles or meme text selected, **Font** picks the
   typeface and **Text size** scales the text (50% to 300%; 100% is normal). Your choice is
   remembered for next time, and each clip in a sequence keeps its own. Add fonts under
-  [Settings](#settings). Reload the preview to see a change.
+  [Settings](#settings).
 - **Exports are clean.** Nothing from the original file is copied into a meme: not its
   release name or other tags, comments, chapters, creation dates, track names or
   subtitle tracks. The one thing a file may carry is the movie or show/episode it came
@@ -119,8 +143,31 @@ and WebM only; GIF and WebP can't carry audio). Finished files also land in your
 ### Sequences
 
 **Add to sequence** queues a clip. The **Sequence** tab joins several clips, from
-any shows or movies, into one back-to-back GIF, WebP, MP4 or WebM (up to 20 clips and
-3 minutes). Reorder or remove clips, choose the format, and export.
+any shows or movies, into one back-to-back GIF, WebP, MP4 or WebM (up to 20 sections and
+3 minutes), and edits them as a set:
+
+- **Play the whole sequence.** The player at the top plays every section one after
+  another, with the captions burned in the way the export will draw them (each section
+  is drawn small, and the next one is fetched while the current one plays). The slider
+  moves anywhere in the sequence; Space plays and pauses.
+- **The strip.** Below the player every section is a block as wide as it is long, in play
+  order, with its picture, number and length, and a bar showing how much of the 3 minutes
+  is used. Click a block to pick it; **drag blocks to reorder** them (or use
+  **◀ Earlier / Later ▶**); **Duplicate** and **Remove** act on the picked one.
+- **One section.** The picked section gets exact **In/Out** (typed times or frame numbers,
+  nudges), its caption mode (none, burned subtitles, meme text), font and size, and the
+  subtitle sync. **✎ Detailed edit** opens it in the full editor, with the player, timeline
+  and every subtitle line; **Save to sequence** puts it back in its place and
+  **Save and edit next clip** carries on down the list.
+- **All sections.** One click burns subtitles into every section or removes all captions,
+  sets one font and size for every caption (meme words are left alone), moves every start
+  or end by a quarter or half a second, shortens every section to a longest length, or
+  reverses the order.
+- **Undo and redo** step back through every change made here (typing a time or dragging a
+  slider counts as one step).
+
+The format, width, frame rate and quality are set once for the whole sequence, below the
+editor, along with the export button.
 
 ![The Sequence tab with three clips from different shows, ready to export as one GIF](images/sequence.png)
 
@@ -183,6 +230,39 @@ can see (the video, the subtitle files beside it) with what the server says it h
 and says the likely cause in plain words:
 
 ![The Requests tab: one request indexed, two waiting, and the Diagnose report for one of them](images/requests-diagnose.png)
+
+### With Bazarr
+
+If you run [Bazarr](https://www.bazarr.media/), connect it under **Settings → Bazarr**
+(its address, e.g. `http://bazarr:6767`, and its API key from *Bazarr → Settings →
+General → Security*). Bazarr writes its subtitles next to your videos, and this app
+reads those files with or without the connection; connecting it adds:
+
+- **Search with Bazarr**, on every row of Wanted and in the editor. Bazarr searches
+  its providers for the languages it is missing for that movie or episode. (The app
+  matches the file to Bazarr's own entry by the end of its path, so the two can mount
+  the media in different places. If two entries look alike it says so instead of
+  guessing.)
+- **Fix timing with Bazarr**, in the editor, for a subtitle file beside the video:
+  Bazarr re-times it against the audio, then **Re-read subtitles** picks up the
+  corrected file. This is for a subtitle that drifts; **Subtitle sync** in the
+  editor still shifts one by hand for a single clip.
+- **Apply to the subtitle file**, under **Subtitle sync** in the editor (only with Bazarr
+  connected). The sync you set there normally only changes the clip you are making. This
+  button asks Bazarr to shift the `.srt` beside the video by that amount, so the correction
+  is permanent: search results open at the right moment, and other players get it too. The
+  item is re-read afterwards and the sync box resets to 0. It changes the whole subtitle
+  file, and only `.srt` files (not subtitles inside the video).
+- **Instant refresh.** The settings panel shows an address to add in Bazarr under
+  *Settings → Notifications* (an Apprise `json://` URL). When Bazarr writes a
+  subtitle it calls it, and the library is scanned a few seconds later instead of at
+  the next scheduled scan. The secret is part of the address; **New address** replaces it.
+- **Language preference.** When a video has subtitles in several languages, the app
+  indexes the one in Bazarr's first profile language. Without the connection it prefers
+  English. A **forced** subtitle (foreign-language lines only) is only used when there
+  is nothing else, and a plain subtitle is preferred over one for the hard of hearing.
+- **Read-only media folders.** Bazarr saves from its own mount, so *Search with
+  Bazarr* works where *Also save it as a .srt file* can't.
 
 ## Keep an eye on it
 

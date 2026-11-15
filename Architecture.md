@@ -92,10 +92,12 @@ Orientation only: each file's own `//!` comment is the authoritative description
 | `api/mod.rs` | The router, `AppError` and shared helpers. |
 | `api/search.rs` | Libraries, dialogue search, title search and media details. |
 | `api/library.rs` | Library browsing (with the libraries and missing-subtitle filters), the Wanted list, stats and reindexing. |
-| `api/clips.rs` | Preview clips, single and sequence exports, jobs and downloads. |
+| `api/clips.rs` | Preview clips, single and sequence exports, job status and downloads. |
+| `api/source.rs` | What every clip request needs first: the item's source file (or the 404/400 to send) and the subtitle lines a caption will draw. |
+| `api/jobs.rs` | Queueing a background export job, running its work and recording how it ended (done, or failed and logged). |
 | `api/subtitle_api.rs` | Online subtitle search and download (Plex and Jellyfin), the Requests list, diagnosis and re-indexing one item. |
 | `api/settings.rs` | Media-server settings, the connection test and the folder browser (confined to `BROWSE_ROOTS`). |
-| `api/frames.rs` | Video facts (frame rate, size), single stills and filmstrips, for the editor's exact trimming. |
+| `api/frames.rs` | Video facts (frame rate, size), single stills and filmstrips, for the editor's exact trimming, and `POST /api/still`, which saves one captioned frame as a PNG, JPG or GIF. |
 | `api/bazarr.rs` | Bazarr: its settings, search / re-time / shift for one item, and the webhook it calls after writing a subtitle. |
 | `api/session.rs` | Sessions, API keys, login/logout/password, trusted proxies and the `require_auth` middleware. The session cookie is `Secure` whenever the visitor used HTTPS. |
 | `api/authentik.rs`, `api/plex_login.rs` | Authentik (OIDC) and Plex single sign-on: login, callback and their settings. |
@@ -107,7 +109,10 @@ Orientation only: each file's own `//!` comment is the authoritative description
 | Module | Purpose |
 |---|---|
 | `db/mod.rs` | Schema and migrations, the connection pool. |
-| `db/media.rs` | Media rows, subtitle cues, dialogue search and the library/Wanted/browse queries. |
+| `db/media.rs` | Media rows: storing and looking up an indexed movie or episode. |
+| `db/cues.rs` | Subtitle cues: storing them for an item and reading a time window. |
+| `db/search.rs` | Dialogue (FTS) and title search, library scope and the search operators. |
+| `db/library.rs` | Library counts, the Wanted and missing-subtitle lists, browse, shows and episodes. |
 | `db/settings.rs`, `db/sessions.rs`, `db/requests.rs`, `db/tasks.rs`, `db/logs.rs`, `db/maintenance.rs` | Key-value settings and path mappings; the admin password, sessions and login flows; subtitle requests; task schedules; the Activity log; database statistics, checkpoint and vacuum. |
 
 **Indexing and search**
@@ -137,7 +142,7 @@ Orientation only: each file's own `//!` comment is the authoritative description
 | Module | Purpose |
 |---|---|
 | `ffmpeg.rs` | Thin orchestration over `ffmpeg`/`ffprobe`: probing the video, stills and filmstrips, previews. Argument building is pure and unit-tested; running the process is not. |
-| `export/` | Turns a clip window or a sequence into WebP/MP4/WebM/GIF. `request.rs` holds the request types, limits and naming; `filters.rs` the pure filtergraph and metadata-stripping arguments; `run.rs` runs ffmpeg. |
+| `export/` | Turns a clip window or a sequence into WebP/MP4/WebM/GIF. `request.rs` holds the request types, limits and naming; `caption.rs` the small types that describe a caption (its window, style and temp files) and writes those files; `filters.rs` the pure filtergraph and metadata-stripping arguments; `run.rs` runs ffmpeg for clips and sequences (`Tools` and `JobSpec` carry the programs and the job's paths); `still.rs` does the same for a single frame. |
 | `preview_cache.rs` | Renders previews safely: to a temporary file, checked for completeness before it becomes a cache entry. |
 | `diskstats.rs` | Disk-usage helpers for the System tab. |
 
@@ -165,8 +170,11 @@ renders. Built with Vite; `npm run build` emits static files the Rust binary ser
 
 - `web/src/main.jsx` mounts `<App />`; `web/src/App.jsx` is the shell: the auth gate (setup or login
   screen), the sidebar and top bar, and which tab is showing.
-- **One component file per area**: `Editor.jsx` (the editor: player, `Timeline.jsx`, `TrimPanel.jsx` for exact
-  In/Out, `FrameCheck.jsx`, subtitle lines, captions, export), `SequenceView.jsx` (the sequence as a
+- **One component file per area**: `Editor.jsx` (the editor; it holds the state and the wiring and is made of
+  `PlayerPanel.jsx`, `Timeline.jsx`, `TrimPanel.jsx` for exact In/Out, `FrameCheck.jsx`, `CueBrowser.jsx`,
+  `CueEditor.jsx`, `CaptionPanel.jsx`, `ExportSettings.jsx`, `FrameSaver.jsx`, `ExportBar.jsx` and
+  `JobResult.jsx`; the hooks `useTrim.js` (In/Out with undo and redo) and `usePreviewProxy.js` (the working
+  preview render) and `editorStorage.js` hold the logic that is not drawing), `SequenceView.jsx` (the sequence as a
   set, built from `SequencePlayer.jsx`, `SequenceTimeline.jsx`, `SectionEditor.jsx` and
   `SequenceBulkEdit.jsx`), `BazarrActions.jsx` and `BazarrSettingsPanel.jsx` (Bazarr),
   `ConnectionPanel.jsx` (Settings → Check this connection), `CopyButton.jsx`,
@@ -185,8 +193,9 @@ renders. Built with Vite; `npm run build` emits static files the Rust binary ser
 - `web/src/api.js` is a thin `fetch` wrapper: one function per endpoint, and a shared `json()`
   helper that throws on non-OK responses and fires a `memearr:unauthorized` window event on a
   401 (the app listens for that and drops back to the login screen from anywhere).
-- `web/src/styles.css` is one stylesheet with CSS custom properties for the colour tokens and no
-  CSS framework.
+- `web/src/styles/` holds the stylesheet in parts (`index.css` lists them in cascade order; the
+  colour tokens are CSS custom properties in `base.css`, the light palette in `theme-light.css`),
+  then `editor.css`. No CSS framework.
 
 ### Tabs
 

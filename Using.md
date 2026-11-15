@@ -59,7 +59,7 @@ searched, so you can still search the dialogue (or the title) at the same time.
 | `movie:lighthouse` | movies whose title contains "lighthouse" |
 | `movie:` or `ep:` on its own | only movies, or only episodes |
 | `library:Cartoons`, `season:2` | one library, one season number |
-| `-walter`, `-"say my name"` | leave out dialogue lines (or titles) containing a word or phrase |
+| `-dale`, `-"say it with pie"` | leave out dialogue lines (or titles) containing a word or phrase |
 | a leading `-` on any operator | turn it around, e.g. `-ep:docking` |
 
 For example, `soup show:"Orbital Diner" -ep:docking` finds the soup lines in
@@ -80,7 +80,7 @@ season's episodes except the gull one.
 
 A few things worth knowing:
 
-- Put text in quotes to search it literally: `"show:me the money"` and
+- Put text in quotes to search it literally: `"show:me the pie"` and
   `"-5 degrees"` are words, not operators. Anything with a colon that isn't an
   operator (`note: hello`, `12:30`) is ordinary text too.
 - With operators but **no dialogue text** (just `show:"Orbital Diner"`), Dialogue
@@ -131,6 +131,15 @@ and WebM only; GIF and WebP can't carry audio). Finished files also land in your
   typeface and **Text size** scales the text (50% to 300%; 100% is normal). Your choice is
   remembered for next time, and each clip in a sequence keeps its own. Add fonts under
   [Settings](#settings).
+- **Save this frame.** The bar right under the player: park the playhead on a frame (step with
+  `,` and `.`), pick PNG, JPG or GIF and a width, and **Save frame**
+  makes a still picture of it as a **PNG**, **JPG** or **GIF**, 480 to 1920 px wide. It
+  carries whatever caption is selected: the subtitle that is on screen at that moment
+  (with your edits, sync shift, font and size), or your meme text, or nothing. The picture
+  appears below the button to preview and download, and carries no tags from the source.
+  **✕ Close** puts the bar back as it was.
+
+  ![The Save this frame bar after a picture was made](images/frame-saver.png)
 - **Exports are clean.** Nothing from the original file is copied into a meme: not its
   release name or other tags, comments, chapters, creation dates, track names or
   subtitle tracks. The one thing a file may carry is the movie or show/episode it came
@@ -169,7 +178,7 @@ any shows or movies, into one back-to-back GIF, WebP, MP4 or WebM (up to 20 sect
 The format, width, frame rate and quality are set once for the whole sequence, below the
 editor, along with the export button.
 
-![The Sequence tab with three clips from different shows, ready to export as one GIF](images/sequence.png)
+![The Sequence tab: the player, the strip of three sections from different shows, and the edit panels](images/sequence.png)
 
 ## Browse the library
 
